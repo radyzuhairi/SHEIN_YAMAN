@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسؤول التوصيل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#fafafa; --card:#fff; --ink:#111; --muted:#777; --pill:#f3f3f3; --accent:#9b6b3a; --border:#e6e6e6; --red:#c1121f; }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family:'Tajawal', Arial, sans-serif; direction:rtl; background:var(--bg); color:var(--ink); }
+    .page{ max-width:680px; margin:0 auto; padding:16px; }
+    .header{ display:flex; align-items:center; gap:10px; padding:8px 0 14px; }
+    .header h1{ flex:1; text-align:center; margin:0; font-size:1.8rem; }
+    .back{ text-decoration:none; color:#333; display:flex; align-items:center; gap:6px; }
+
+    /* search */
+    .search{ position:relative; margin:8px 0 14px; }
+    .search input{ width:100%; height:56px; border-radius:28px; padding:0 54px 0 18px; border:1px solid var(--border); background:#fff; font-size:1rem; }
+    .search svg{ position:absolute; right:18px; top:50%; transform:translateY(-50%); color:#777; }
+
+    /* filters */
+    .filters{ display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 10px; }
+    .pill{ background:#fff; border:2px solid #000; color:#000; border-radius:22px; padding:8px 16px; font-weight:800; cursor:pointer; }
+    .pill.active{ border-color:#9b6b3a; color:#9b6b3a; box-shadow:0 0 0 2px #e3d7cf inset; }
+
+    /* list */
+    .olist{ display:flex; flex-direction:column; gap:14px; margin:0 -16px; }
+    .ocard{ background:#fff; border:1px solid #eee; border-radius:16px; margin:0 16px; padding:14px 16px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+    .otop{ display:flex; align-items:center; gap:12px; }
+    .o-badge{ width:36px; height:36px; border-radius:50%; background:#1f6feb; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; }
+    .o-name{ font-weight:900; font-size:1.12rem; }
+    .o-count{ margin-right:auto; background:#f3f3f3; border-radius:14px; padding:4px 10px; font-weight:900; }
+    .oline{ color:#666; font-size:1rem; margin-top:8px; line-height:1.8; }
+    .obottom{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; color:#666; }
+    .o-left{ display:flex; align-items:center; gap:16px; }
+    .o-amount{ color:var(--red); font-weight:900; font-size:1.05rem; }
+    .o-muted{ color:#999; font-size:.86rem; margin-top:6px; }
+
+    /* box grid */
+    .cards{ display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+    .card{ background:#fff; border-radius:22px; padding:18px; border:1.5px solid var(--border); box-shadow:0 2px 10px rgba(0,0,0,.06); text-align:center; }
+    .badge{ width:64px; height:64px; border-radius:50%; background:#efdfd7; display:flex; align-items:center; justify-content:center; margin:6px auto 12px; font-weight:900; color:#333; font-size:1.1rem; }
+    .date{ text-align:center; font-weight:800; color:#222; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <a href="index.html" class="back" title="العودة">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>العودة</span>
+      </a>
+      <h1>مسؤول التوصيل</h1>
+      <div style="width:60px"></div>
+    </div>
+
+    <div class="search">
+      <input id="q" type="text" placeholder="ابحث بالاسم..." />
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </div>
+
+    <div class="filters">
+      <button class="pill" data-kind="box">الصندوق</button>
+      <button class="pill active" data-kind="delivery">التوصيل</button>
+      <button class="pill" data-kind="delivered">تم التوصيل</button>
+      <button class="pill" data-kind="pending">قيد التوصيل</button>
+    </div>
+
+    <div id="list" class="olist"></div>
+  </div>
+
+  <script>
+    const q = document.getElementById('q');
+    const listEl = document.getElementById('list');
+    let kind = 'delivery';
+
+    // بيانات نموذجية موحدة مع حالة (status)
+    const deliveries = [
+      { letter:'م', name:'أحمد محمد علي', badge:13, contact:'77734567', alt:'77876543', location:'صنعاء', table:100, amount:800, count:1, datetime:'10-07-2020|10:45', staff:'اسم الموظف : احمد محمد قاسم', status:'delivery' },
+      { letter:'ع', name:'سارة عبدالله حسن', badge:9, contact:'77734631', alt:'', location:'عدن', table:100, amount:0, count:2, datetime:'', staff:'', status:'pending' },
+      { letter:'م', name:'محمد أحمد صالح', badge:8, contact:'777777777', alt:'', location:'الحديدة', table:103, amount:1200, count:3, datetime:'10-10-2023|12:43', staff:'', status:'delivered' },
+    ];
+
+    // بيانات الصندوق (شبكة بطاقات)
+    const boxItems = [
+      { amount:750, date:'2023-10-06' },
+      { amount:100, date:'2023-10-05' },
+      { amount:670, date:'2023-10-07' },
+      { amount:999, date:'2025-12-06' },
+    ];
+
+    function render(){
+      listEl.innerHTML = '';
+      const term = (q.value||'').trim();
+
+      // تبديل placeholder والتخطيط حسب التبويب
+      if (kind === 'box') {
+        q.placeholder = 'ابحث بالمبلغ...';
+        listEl.className = 'cards';
+        // ترشيح حسب المبلغ
+        const filtered = boxItems.filter(b => term==='' || String(b.amount).includes(term));
+        filtered.forEach(b => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="badge">${b.amount}</div>
+            <div class="date">${b.date}</div>
+          `;
+          listEl.appendChild(card);
+        });
+        return;
+      } else {
+        q.placeholder = 'ابحث بالاسم...';
+        listEl.className = 'olist';
+      }
+
+      const filtered = deliveries.filter(d => d.status===kind && (term==='' || d.name.includes(term)));
+      filtered.forEach(o => {
+        const el = document.createElement('div');
+        el.className = 'ocard';
+        el.innerHTML = `
+          <div class="otop">
+            <div class="o-badge">${o.letter||'م'}</div>
+            <div class="o-name">${o.name}</div>
+            <div class="o-count">${o.badge}</div>
+          </div>
+          <div class="oline">رقم الاتصال: ${o.contact||'-'}   رقم احتياطي: ${o.alt||'-'}   الموقع: ${o.location||'-'}</div>
+          <div class="obottom">
+            <div class="o-left">
+              <span>${o.table}</span>
+              <span>≡</span>
+            </div>
+            <div><span class="o-amount">${o.amount? (o.amount.toLocaleString('en-US') + ' -') : ''}</span> [${o.count}]</div>
+          </div>
+          ${o.datetime || o.staff ? `<div class="o-muted">${o.datetime||''}${o.datetime&&o.staff? ' | ' : ''}${o.staff||''}</div>` : ''}
+        `;
+        listEl.appendChild(el);
+      });
+    }
+
+    q.addEventListener('input', render);
+    document.querySelectorAll('.filters .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filters .pill').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        kind = btn.dataset.kind;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

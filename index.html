@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>SHEIN YAMAN</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            background:
+                linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)),
+                url('images/3047.png_860.png') no-repeat center center;
+            background-size: cover;
+            font-family: 'Tajawal', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            direction: rtl;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 16px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            justify-items: center;
+        }
+        .card-link {
+            display: block;
+            width: 90%;
+            max-width: 220px;
+            aspect-ratio: 1 / 1;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.2s ease-in-out;
+        }
+        .card-link:hover {
+            transform: translateY(-8px) scale(1.03);
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            border-radius: 24px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: box-shadow 0.2s ease-in-out;
+        }
+        .card-link:hover .card {
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        .icon-bg {
+            background: #f4e9e3;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+        .card-title {
+            font-size: 1.2rem;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        @media (max-width: 600px) {
+            .container { max-width: 100%; }
+            .grid { grid-template-columns: 1fr; gap: 24px; }
+            .card-link { 
+                width: 100%;
+                max-width: none;
+            }
+        }
+    </style>
+    <!-- خط جوجل العربي -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>SHEIN YAMAN</h1>
+        <div class="grid">
+            <a href="customer-service.html" class="card-link">
+                <div class="card">
+                    <div class="icon-bg">
+                        <!-- headset SVG -->
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 0 0-9 9v3a3 3 0 0 0 3 3h1v-6H6v-3a6 6 0 1 1 12 0v3h-1v6h1a3 3 0 0 0 3-3v-3a9 9 0 0 0-9-9z" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17" r="2" fill="#222"/></svg>
+                    </div>
+                    <div class="card-title">بيانات العملاء</div>
+                </div>
+            </a>
+            <a href="table-details.html" class="card-link">
+                <div class="card">
+                    <div class="icon-bg">
+                        <!-- data entry SVG -->
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="10" rx="2" stroke="#222" stroke-width="2"/><path d="M8 12h8M14 9l2 3-2 3" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="card-title">خدمة العملاء</div>
+                </div>
+            </a>
+            <a href="#" class="card-link">
+                <div class="card">
+                    <div class="icon-bg">
+                        <!-- calculator SVG -->
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="#222" stroke-width="2"/><path d="M8 7h8M8 11h2M8 15h2M14 11h2M14 15h2" stroke="#222" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="card-title">مسؤول الحسابات</div>
+                </div>
+            </a>
+            <a href="sorting-manager.html" class="card-link">
+                <div class="card">
+                    <div class="icon-bg">
+                        <!-- filter SVG -->
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M7 12h10M10 18h4" stroke="#222" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="card-title">مسؤول الفرز</div>
+                </div>
+            </a>
+            <a href="delivery-manager.html" class="card-link">
+              <div class="card">
+                <div class="icon-bg">
+                  <!-- truck SVG -->
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect x="1" y="7" width="15" height="10" rx="2" stroke="#222" stroke-width="2"/><path d="M16 13h2l3 3v-5a2 2 0 0 0-2-2h-3" stroke="#222" stroke-width="2" stroke-linecap="round"/><circle cx="5.5" cy="17.5" r="1.5" fill="#222"/><circle cx="18.5" cy="17.5" r="1.5" fill="#222"/></svg>
+                </div>
+                <div class="card-title">مسؤول التوصيل</div>
+              </div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

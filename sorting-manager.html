@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسؤول الفرز</title>
+  <style>
+    :root{
+      --bg:#fafafa; --card:#fff; --ink:#111; --muted:#777; --pill:#f3f3f3; --accent:#0b8068; --green:#1fa64a; --red:#c1121f; --orange:#d38a00; --border:#e6e6e6;
+    }
+    *{ box-sizing:border-box; }
+    body{ margin:0; font-family:'Tajawal', Arial, sans-serif; direction:rtl; background:var(--bg); color:var(--ink); }
+    .page{ max-width:680px; margin:0 auto; padding:16px 16px 28px; }
+    .header{ display:flex; align-items:center; gap:10px; padding:8px 0 14px; }
+    .header h1{ flex:1; text-align:center; margin:0; font-size:1.8rem; }
+    .back{ text-decoration:none; color:#333; display:flex; align-items:center; gap:6px; }
+
+    /* search bar */
+    .search{ position:relative; margin:8px 0 14px; }
+    .search input{ width:100%; height:56px; border-radius:28px; padding:0 54px 0 18px; border:1px solid var(--border); background:#fff; font-size:1rem; }
+    .search svg{ position:absolute; right:18px; top:50%; transform:translateY(-50%); color:#777; }
+
+    /* filters */
+    .filters{ display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 10px; }
+    .pill{ background:var(--pill); border:none; border-radius:22px; padding:8px 14px; font-weight:800; color:#333; cursor:pointer; }
+    .pill.active{ background:#fff; box-shadow:0 0 0 2px #e3d7cf inset; }
+    .subfilters{ display:flex; gap:10px; margin:6px 0 16px; }
+    .sub{ background:#fff; border:2px solid #000; color:#000; border-radius:22px; padding:8px 16px; font-weight:800; cursor:pointer; }
+    .sub:not(.active){ border-color:#ccc; color:#333; }
+    .sub.active{ border-color:#000; color:#000; }
+
+    /* grid cards */
+    .cards{ display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+    .card{ background:var(--card); border-radius:22px; padding:16px; border:1.5px solid #e6e6e6; box-shadow:0 2px 10px rgba(0,0,0,.06); cursor:pointer; }
+    .badge{ width:64px; height:64px; border-radius:50%; background:#efdfd7; display:flex; align-items:center; justify-content:center; margin:6px auto 12px; font-weight:900; color:#333; font-size:1.1rem; }
+    .date{ text-align:center; font-weight:800; color:#222; }
+    .foot{ margin-top:10px; text-align:center; color:#128a57; font-weight:800; font-size:.9rem; }
+    .card.green{ border-color:#2c9b49; }
+    /* per-table sort state buttons */
+    .s-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+    .sbtn{ background:#fff; border:1.5px solid #ddd; color:#333; border-radius:14px; padding:6px 10px; font-weight:800; cursor:pointer; }
+    .sbtn.ok{ border-color:#1fa64a; color:#1fa64a; }
+    .sbtn.bad{ border-color:#c1121f; color:#c1121f; }
+    .sbtn.active.ok{ background:#1fa64a; color:#fff; }
+    .sbtn.active.bad{ background:#c1121f; color:#fff; }
+
+    /* Customer-service style for tables cards */
+    .card .num{ width:72px; height:72px; margin:0 auto 10px; border-radius:50%; background:#f3e9e4; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.3rem; color:#000; }
+    .card .date{ font-weight:700; }
+    .card .meta-row{ color:#16a34a; font-size:.9rem; margin-top:6px; display:flex; justify-content:center; gap:10px; }
+
+    /* Tables Modal (list of customer cards) */
+    .tmodal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:flex-end; justify-content:center; padding:0; z-index:1100; }
+    .tmodal{ width:100%; max-width:520px; background:#fff; border-radius:16px 16px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.25); padding:0; max-height:100vh; height:100vh; overflow:auto; display:flex; flex-direction:column; }
+    .tmodal-header{ padding:14px 16px 8px; text-align:right; }
+    .tmodal-header h2{ margin:0; font-size:1.3rem; font-weight:900; }
+    .tmodal-search{ padding:8px 16px; }
+    .tmodal-search input{ width:100%; height:44px; border-radius:22px; border:1px solid #eee; background:#fff; padding:0 16px; font-family:inherit; direction:rtl; outline:0; }
+    .tmodal-filters{ display:flex; gap:8px; padding:0 16px 10px; flex-wrap:wrap; }
+    .tfilter{ border:none; background:#f0e7e1; color:#b3704f; padding:8px 12px; border-radius:20px; font-weight:800; cursor:pointer; }
+    .tfilter.active{ background:#b3704f; color:#fff; }
+    .tlist{ display:flex; flex-direction:column; gap:12px; padding:8px 12px 16px; }
+    .tcard{ background:#fff; border:1px solid #eee; border-radius:16px; padding:12px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+    .t-top{ display:flex; align-items:center; gap:10px; }
+    .t-avatar{ width:28px; height:28px; border-radius:50%; background:#1f6feb; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; }
+    .t-name{ font-weight:800; font-size:1.02rem; }
+    .t-badge{ margin-right:auto; background:#f3f3f3; color:#333; border-radius:12px; padding:2px 8px; font-weight:800; }
+    .t-line{ color:#666; font-size:.92rem; margin-top:6px; line-height:1.7; }
+    .t-bottom{ display:flex; align-items:center; justify-content:space-between; margin-top:8px; color:#666; }
+    .t-left{ display:flex; align-items:center; gap:18px; }
+    .t-icon{ color:#b3704f; display:inline-flex; align-items:center; cursor:pointer; }
+    .t-icon-pay, .t-icon-note{ cursor:pointer; }
+    .t-amount-red{ color:#c1121f; font-weight:800; }
+    .t-muted{ color:#999; font-size:.86rem; margin-top:6px; }
+
+    /* Profile mini modal */
+    .pmodal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; padding:20px; z-index:1205; }
+    .pmodal{ width:100%; max-width:420px; background:#fff; border-radius:20px; box-shadow:0 8px 30px rgba(0,0,0,.25); padding:14px; direction:rtl; }
+    .p-top{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .p-left-num{ font-weight:900; border-bottom:2px solid #111; padding-bottom:4px; min-width:48px; text-align:center; }
+    .p-title{ flex:1; text-align:center; font-weight:900; }
+    .p-badge{ background:#f3f3f3; border-radius:14px; padding:2px 10px; font-weight:800; }
+    .p-box{ background:#f6f6f6; border:1px solid #eee; border-radius:12px; padding:12px; margin:10px 0; font-weight:800; display:flex; justify-content:space-between; align-items:center; }
+    .p-box .after{ color:#d38a00; font-weight:900; }
+    .p-footer{ margin-top:10px; border:1px solid #eee; border-radius:14px; padding:10px 14px; display:flex; justify-content:space-between; font-weight:900; }
+    .p-footer .r{ color:#c1121f; }
+    .p-footer .g{ color:#1a7f37; }
+    .p-footer .o{ color:#d38a00; }
+
+    /* CS-style form modal */
+    .cs-modal{ position:fixed; inset:0; background:rgba(0,0,0,.25); display:none; align-items:center; justify-content:center; z-index:3500; }
+    .cs-modal.visible{ display:flex; }
+    .cs-modal .sheet{ width:min(520px,92vw); background:#fff; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+    .cs-modal .sheet h3{ text-align:center; margin:6px 0 12px; }
+    .cs-row{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px; }
+    .cs-input{ background:#f8f8f8; border:1px solid #e6e6e6; border-radius:12px; padding:12px; box-sizing:border-box; }
+    .cs-radio-line{ display:flex; align-items:center; justify-content:space-between; margin:8px 8px 14px; }
+    .cs-radio-group{ display:flex; gap:14px; align-items:center; }
+    .cs-actions{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px; }
+    .cs-save{ background:#a57554; color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer; }
+    .cs-cancel{ background:#fff; color:#a57554; border:2px solid #a57554; padding:10px; border-radius:12px; font-weight:700; cursor:pointer; }
+    .cs-upload{ background:#fff; color:#333; border:1px dashed #bbb; padding:10px 12px; border-radius:12px; font-weight:700; cursor:pointer; grid-column: 1 / -1; }
+    .cs-file-note{ margin-top:6px; font-size:.85rem; color:#666; text-align:center; }
+
+    /* Shared simple modal styles (for payment/note) */
+    .modal-title{ text-align:center; font-weight:800; color:#b3704f; margin:8px 0 12px; }
+    .modal-body{ display:flex; flex-direction:column; gap:12px; }
+    .m-field{ background:#fff; border:1px solid #eee; border-radius:12px; padding:10px 12px; height:48px; display:flex; align-items:center; }
+    .m-field input, .m-field select{ width:100%; border:0; outline:0; background:transparent; font-family:inherit; font-size:1rem; direction:rtl; }
+    .modal-actions{ display:flex; gap:10px; flex-direction:row-reverse; margin-top:12px; }
+    .btn-primary{ flex:1; height:44px; border-radius:12px; border:none; background:#b3704f; color:#fff; font-weight:800; cursor:pointer; }
+    .btn-outlined{ flex:1; height:44px; border-radius:12px; background:#fff; color:#b3704f; border:2px solid #b3704f; font-weight:800; cursor:pointer; }
+
+    /* orders list */
+    .olist{ display:flex; flex-direction:column; gap:18px; }
+    .ocard{ background:#fff; border:1px solid #eee; border-radius:22px; padding:16px 18px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+    .otop{ display:flex; align-items:center; gap:12px; }
+    .o-badge{ width:36px; height:36px; border-radius:50%; background:#f0a20a; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; }
+    .o-name{ font-weight:900; font-size:1.12rem; }
+    .o-name{ cursor:pointer; }
+    .o-count{ margin-right:auto; background:#f3f3f3; border-radius:14px; padding:4px 10px; font-weight:900; }
+    .oline{ color:#666; font-size:1rem; margin-top:8px; line-height:1.8; }
+    .obottom{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; color:#666; }
+    .o-left{ display:flex; align-items:center; gap:16px; }
+    .o-amount{ color:var(--red); font-weight:900; font-size:1.05rem; }
+    .o-muted{ color:#999; font-size:.86rem; margin-top:6px; }
+    .oicon{ color:#777; }
+
+    /* missing parts list */
+    .mlist{ display:flex; flex-direction:column; gap:18px; }
+    .mcard{ background:#fff; border:1px solid #eee; border-radius:22px; padding:16px 18px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+    .mcard.green{ border-color:#2c9b49; box-shadow:0 0 0 2px #2c9b4960 inset; }
+    .mtop{ display:flex; align-items:center; gap:10px; }
+    .m-badge{ width:36px; height:36px; border-radius:50%; background:#1f6feb; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; }
+    .m-name{ font-weight:900; font-size:1.12rem; }
+    .m-count{ margin-right:auto; background:#f3f3f3; border-radius:14px; padding:4px 10px; font-weight:900; }
+    .mline{ color:#666; font-size:1rem; margin-top:8px; line-height:1.8; }
+    .mbottom{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; color:#666; }
+    .m-left{ display:flex; align-items:center; gap:16px; }
+    .m-amount{ color:var(--red); font-weight:900; font-size:1.05rem; }
+    .m-muted{ color:#999; font-size:.86rem; margin-top:6px; }
+    .micon{ color:#b3704f; }
+
+    /* empty */
+    .empty{ text-align:center; color:#999; padding:24px 12px; display:none; }
+
+    /* box view */
+    .box-amount{ margin-top:10px; text-align:center; font-weight:800; font-size:.95rem; }
+    .box-amount.green{ color:#1fa64a; }
+    .box-amount.red{ color:var(--red); }
+
+    /* totals bar */
+    .totals-wrap{ position:fixed; left:0; right:0; bottom:0; z-index:20; display:none; }
+    .totals{ max-width:680px; margin:0 auto; background:#9b6b3a; color:#fff; display:flex; justify-content:space-between; padding:10px 18px; gap:12px; }
+    .tcol{ flex:1; text-align:center; font-weight:800; }
+    .tlabel{ opacity:.9; font-size:.9rem; }
+    .tval{ font-size:1rem; margin-top:2px; }
+
+    /* full-screen modal for box details */
+    .modal{ position:fixed; inset:0; background:rgba(0,0,0,.15); display:none; z-index:30; }
+    .modal.show{ display:block; }
+    .modal .sheet{ position:absolute; inset:0; background:#fff; max-width:680px; margin:0 auto; overflow:auto; padding-bottom:80px; }
+    .mheader{ display:flex; align-items:center; gap:10px; padding:12px 16px 6px; }
+    .mheader h2{ flex:1; text-align:center; margin:0; font-size:1.6rem; }
+    .mback{ text-decoration:none; color:#333; display:flex; align-items:center; gap:6px; }
+    .msearch{ position:relative; margin:8px 16px 8px; }
+    .msearch input{ width:100%; height:56px; border-radius:28px; padding:0 54px 0 18px; border:1px solid var(--border); background:#fff; font-size:1rem; }
+    .msearch svg{ position:absolute; right:32px; top:50%; transform:translateY(-50%); color:#777; }
+    .fab{ position:fixed; right:24px; bottom:74px; width:54px; height:54px; border-radius:50%; background:#e9d6c7; color:#000; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; box-shadow:0 6px 20px rgba(0,0,0,.18); z-index:35; display:none; cursor:pointer; }
+    .fab.show{ display:flex; }
+
+    /* add payment dialog */
+    .dlg-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:40; }
+    .dlg-overlay.show{ display:block; }
+    .dlg{ position:absolute; left:0; right:0; bottom:0; top:0; margin:auto; width:min(92%, 420px); background:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:14px; }
+    .dlg-title{ text-align:center; font-weight:900; font-size:1.1rem; margin:6px 0 12px; }
+    .fgroup{ background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin:12px 0; display:flex; align-items:center; gap:10px; }
+    .fgroup input{ border:none; outline:none; width:100%; font-size:1rem; }
+    .row{ display:flex; align-items:center; gap:12px; }
+    .row .fgroup{ flex:1; }
+    .actions{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; }
+    .btn{ flex:1; height:44px; border-radius:12px; font-weight:800; cursor:pointer; }
+    .btn.primary{ background:#9b6b3a; color:#fff; border:none; }
+    .btn.ghost{ background:#fff; color:#000; border:1.5px solid #000; }
+    /* add payment dialog radio line */
+    .rline{ display:flex; align-items:center; gap:14px; justify-content:center; margin:8px 8px 0; }
+    .rline label{ display:flex; align-items:center; gap:6px; font-weight:800; color:#333; }
+
+    /* full-width lists */
+    .olist, .mlist{ margin:0 -16px; }
+    .ocard, .mcard{ border-radius:0; }
+
+    /* customer detail dialog (inside box modal) */
+    .cdlg-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:45; }
+    .cdlg-overlay.show{ display:block; }
+    .cdlg{ position:absolute; left:0; right:0; bottom:0; top:0; margin:auto; width:min(92%, 420px); background:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:12px; }
+    .cdlg-title{ text-align:center; font-weight:900; font-size:1rem; margin:4px 0 10px; }
+    .panel{ background:#f3f3f3; border-radius:12px; padding:10px 12px; margin:6px 0 10px; }
+    .prow{ display:flex; align-items:center; justify-content:space-between; padding:6px 0; }
+    .prow .lbl{ color:#555; }
+    .prow .val{ color:#666; font-weight:900; }
+    .sep{ height:1px; background:#ddd; margin:8px 0; }
+    .triple{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:4px 8px; }
+    .t-red{ color:var(--red); font-weight:900; }
+    .t-green{ color:var(--green); font-weight:900; }
+    .t-gray{ color:#666; font-weight:900; }
+
+    @media (max-width:480px){ .cards{ grid-template-columns:1fr 1fr; } }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <a href="index.html" class="back" title="العودة">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>العودة</span>
+      </a>
+      <h1>مسؤول الفرز</h1>
+      <div style="width:60px"></div>
+    </div>
+
+  <!-- Modal: Add Payment (like customer-service) -->
+  <div class="modal-backdrop" id="payBackdrop" role="dialog" aria-modal="true" style="display:none; align-items:center; justify-content:center; z-index:1206;">
+    <div class="modal" style="max-width:420px; border-radius:16px;">
+      <div class="modal-title">تفاصيل الدفع</div>
+      <div class="modal-body">
+        <div class="m-field">
+          <select id="pType">
+            <option value="حاسب">حاسب</option>
+            <option value="كريمي">كريمي</option>
+            <option value="جيب">جيب</option>
+          </select>
+        </div>
+        <div class="m-field"><input id="pSender" type="text" placeholder="اسم المرسل"></div>
+        <div class="m-field"><input id="pAmount" type="number" placeholder="المبلغ"></div>
+        <div class="m-field"><input id="pTransferNo" type="text" placeholder="رقم الحوالة"></div>
+        <div class="m-field"><input id="pNote" type="text" placeholder="ملاحظة عن الحوالة"></div>
+        <div class="m-field"><input id="pDate" type="date" placeholder="2023-10-17"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="pSave">حفظ</button>
+        <button class="btn-outlined" id="pCancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile mini modal (on name click) -->
+  <div class="pmodal-backdrop" id="pBackdrop" role="dialog" aria-modal="true" style="display:none;">
+    <div class="pmodal">
+      <div class="p-top">
+        <div class="p-left-num" id="pNum">101</div>
+        <div class="p-title" id="pName">اسم العميل</div>
+        <div class="p-badge" id="pBadge">13</div>
+      </div>
+      <div class="p-box">
+        <span>الإجمالي بعد الخصم:</span>
+        <span class="after" id="pAfter">15,120</span>
+      </div>
+      <div class="p-footer">
+        <span class="r" id="pR">14,320</span>
+        <span class="g" id="pG">800</span>
+        <span class="o" id="pO">15,120</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Note Only -->
+  <div class="modal-backdrop" id="noteBackdrop" role="dialog" aria-modal="true" style="display:none; align-items:center; justify-content:center; z-index:1206;">
+    <div class="modal" style="max-width:420px; border-radius:16px;">
+      <div class="modal-title">إضافة ملاحظة</div>
+      <div class="modal-body">
+        <div class="m-field"><input id="nText" type="text" placeholder="اكتب الملاحظة" /></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="nSave">حفظ</button>
+        <button class="btn-outlined" id="nCancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CS-style form modal (centered) -->
+  <div class="cs-modal" id="csModal">
+    <div class="sheet">
+      <h3>إضافة تفاصيل</h3>
+      <div class="cs-radio-line">
+        <div class="cs-radio-group">
+          <label><input type="radio" name="cs-type" value="delegate" checked> مندوب</label>
+          <label><input type="radio" name="cs-type" value="client"> عميل</label>
+        </div>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-name" placeholder="الاسم الرباعي"/>
+        <input class="cs-input" id="cs-date" type="date" placeholder="التاريخ"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-count" type="number" placeholder="عدد القطع"/>
+        <input class="cs-input" id="cs-percent" type="number" placeholder="% النسبة"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-total" type="number" placeholder="الإجمالي"/>
+        <input class="cs-input" id="cs-price" type="number" placeholder="سعر الناقلة (SR)"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-phone" type="tel" placeholder="رقم الاتصال"/>
+        <input class="cs-input" id="cs-alt" type="tel" placeholder="رقم احتياطي"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-place" placeholder="موقع الاستلام"/>
+        <input class="cs-input" id="cs-location" placeholder="اللوكيشن"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-link-all" placeholder="رابط الكل"/>
+        <input class="cs-input" id="cs-link-dup" placeholder="رابط المكرر"/>
+      </div>
+      <div class="cs-row">
+        <input class="cs-input" id="cs-note" placeholder="ملاحظة"/>
+        <div style="display:flex; align-items:center; gap:14px; justify-content:center;">
+          <label><input type="radio" name="cs-scope" value="site"> الموقع</label>
+          <label><input type="radio" name="cs-scope" value="govs"> المحافظات</label>
+          <label><input type="radio" name="cs-scope" value="delivery" checked> التوصيل</label>
+        </div>
+      </div>
+      <div class="cs-actions">
+        <button class="cs-save" id="csSave">حفظ</button>
+        <button class="cs-cancel" id="csCancel">إلغاء</button>
+        <button class="cs-upload" id="csUploadBtn">رفع تفاصيل</button>
+      </div>
+      <input type="file" id="csUpload" accept="image/*" style="display:none" />
+      <div class="cs-file-note" id="csUploadName" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- customer detail dialog -->
+  <div id="cDlg" class="cdlg-overlay">
+    <div class="cdlg">
+      <div id="cTitle" class="cdlg-title"></div>
+      <div class="panel">
+        <div class="prow"><div class="lbl">الإجمالي بعد الخصم:</div><div id="cAfter" class="val">0</div></div>
+        <div class="prow"><div class="lbl">دفعة اعتماد الحساب:</div><div id="cAcc" class="val">0</div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="triple">
+        <div id="cRemain" class="t-red">0</div>
+        <div id="cDeposit" class="t-green">0</div>
+        <div id="cTotal" class="t-gray">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tables Modal: customer cards list (like customer-service) -->
+  <div class="tmodal-backdrop" id="tBackdrop" role="dialog" aria-modal="true" style="position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:flex-end; justify-content:center; padding:0; z-index:1100;">
+    <div class="tmodal" style="width:100%; max-width:520px; background:#fff; border-radius:16px 16px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.25); padding:0; max-height:100vh; height:100vh; overflow:auto; display:flex; flex-direction:column;">
+      <div class="tmodal-header" style="padding:14px 16px 8px; text-align:right;"><h2 style="margin:0; font-size:1.3rem; font-weight:900;">خدمة العملاء</h2></div>
+      <div class="tmodal-search" style="padding:8px 16px;"><input id="tSearch" type="text" placeholder="ابحث بالاسم الرباعي..." style="width:100%; height:44px; border-radius:22px; border:1px solid #eee; background:#fff; padding:0 16px; font-family:inherit; direction:rtl; outline:0;" /></div>
+      <div class="tmodal-filters" id="tFilters" style="display:flex; gap:8px; padding:0 16px 10px; flex-wrap:wrap;">
+        <button class="tfilter active" data-filter="all" style="border:none; background:#b3704f; color:#fff; padding:8px 12px; border-radius:20px; font-weight:800; cursor:pointer;">الكل</button>
+        <button class="tfilter" data-filter="delivery" style="border:none; background:#f0e7e1; color:#b3704f; padding:8px 12px; border-radius:20px; font-weight:800; cursor:pointer;">التوصيل</button>
+        <button class="tfilter" data-filter="governorates" style="border:none; background:#f0e7e1; color:#b3704f; padding:8px 12px; border-radius:20px; font-weight:800; cursor:pointer;">المحافظات</button>
+        <button class="tfilter" data-filter="location" style="border:none; background:#f0e7e1; color:#b3704f; padding:8px 12px; border-radius:20px; font-weight:800; cursor:pointer;">الموقع</button>
+      </div>
+      <div class="tlist" id="tList" style="display:flex; flex-direction:column; gap:12px; padding:8px 12px 16px;"></div>
+    </div>
+  </div>
+
+    <div class="search">
+      <input id="q" type="text" placeholder="ابحث برقم الجدول..." />
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="pill active" data-kind="tables">الجداول</button>
+      <button class="pill" data-kind="orders">الطلبات</button>
+      <button class="pill" data-kind="missing">القطع الناقصة</button>
+      <button class="pill" data-kind="box">الصندوق</button>
+    </div>
+
+    <div class="subfilters" id="status">
+      <button class="sub" data-status="sorted">تم الفرز</button>
+      <button class="sub" data-status="unsorted">لم يتم الفرز</button>
+      <button class="sub active" data-status="all">الكل</button>
+    </div>
+
+    <div id="empty" class="empty">لا يوجد جداول مطابقة</div>
+    <div id="list" class="cards"></div>
+  </div>
+
+  <!-- totals bar (يظهر فقط في تبويب الصندوق) -->
+  <div id="totalsWrap" class="totals-wrap">
+    <div class="totals">
+      <div class="tcol">
+        <div class="tlabel">الإجمالي</div>
+        <div id="tTotal" class="tval">0</div>
+      </div>
+      <div class="tcol">
+        <div class="tlabel">المدفوع</div>
+        <div id="tPaid" class="tval">0</div>
+      </div>
+      <div class="tcol">
+        <div class="tlabel">المتبقي</div>
+        <div id="tRemain" class="tval">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Box details modal -->
+  <div id="boxModal" class="modal">
+    <div class="sheet">
+      <div class="mheader">
+        <a href="#" id="boxClose" class="mback" title="إغلاق">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>رجوع</span>
+        </a>
+        <h2>صندوق مسؤول الفرز</h2>
+        <div style="width:60px"></div>
+      </div>
+      <div class="msearch">
+        <input id="boxSearch" type="text" placeholder="ابحث بالاسم الرباعي..." />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <div id="boxList" class="olist" style="padding:0"></div>
+    </div>
+  </div>
+  <div id="fab" class="fab">+</div>
+  <!-- add payment dialog -->
+  <div id="addDlg" class="dlg-overlay">
+    <div class="dlg">
+      <div class="dlg-title">إضافة دفعة جديدة</div>
+      <div class="fgroup">
+        <input id="inAmount" type="number" inputmode="decimal" placeholder="المبلغ" />
+      </div>
+      <div class="fgroup">
+        <input id="inNote" type="text" placeholder="الملاحظات" />
+      </div>
+      <div class="row">
+        <div class="fgroup">
+          <span style="color:#777">📅</span>
+          <input id="inDate" type="date" />
+        </div>
+      </div>
+      <div class="rline">
+        <label><input type="radio" name="inDest" value="له" checked> له</label>
+        <label><input type="radio" name="inDest" value="عليه"> عليه</label>
+      </div>
+      <div class="actions">
+        <button id="btnCancel" class="btn ghost">إلغاء</button>
+        <button id="btnSave" class="btn primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // بيانات الجداول (لشبكة البطاقات)
+    const items = [
+      { num:102, date:'2023-10-06', sorted:true, deliveredAt:'PM 04:34 | 2025-08-23' },
+      { num:101, date:'2023-10-05', sorted:true },
+      { num:104, date:'2023-10-07', sorted:false },
+      { num:103, date:'2025-12-06', sorted:true, deliveredAt:'PM 04:34 | 2025-08-23' },
+    ];
+
+    // بيانات الطلبات (لقائمة عمودية مطابقة للصورة)
+    const orders = [
+      { letter:'ع', name:'فاطمة عبد الله علي', badge:4, contact:'111111111', alt:'222222222', location:'حضرموت', table:103, amount:'0', count:3, datetime:'10-07-2020 | 10:45', staff:'' },
+      { letter:'ع', name:'يوسف سالم أحمد', badge:6, contact:'333333333', alt:'444444444', location:'المكلا', table:104, amount:'8,000', count:2, datetime:'', staff:'' },
+      { letter:'م', name:'محمد أحمد صالح', badge:8, contact:'777777777', alt:'888888888', location:'الحديدة', table:103, amount:'1,000', count:1, datetime:'10-20-2023 | 16:20', staff:'اسم الموظف: يوسف محمد علي' },
+    ];
+
+    // بيانات القطع الناقصة
+    const missing = [
+      { letter:'م', name:'فاطمة عمر الرياشي', badge:1, part:'سوار فضة عتيق', price:'SR 3,000', note:'صناعة يدوية · نادر', table:103, amount:'580', count:3, datetime:'10-12-2025 | 12:45', staff:'' },
+      { letter:'م', name:'علي سعيد الزبيدي', badge:2, part:'خاتم ماس أبيض', price:'SR 7,000', note:'مقاس 18 · يحتاج تنظيف', table:102, amount:'6,000', count:2, datetime:'10-07-2020 | 10:45', staff:'اسم الموظف: عبد الكريم' , highlight:true},
+      { letter:'م', name:'محمد أحمد محسن', badge:3, part:'ساعة رولكس ذهب', price:'SR 5,000', note:'موديل 2023 · واجهة فاخرة', table:101, amount:'1,200', count:1, datetime:'10-10-2023 | 12:43', staff:'اسم الموظف: عمر عبد الرحمن' },
+    ];
+
+    // بيانات الصندوق
+    const boxItems = [
+      { amount:750, date:'2023-10-06', delta:0, deltaColor:'green' },
+      { amount:100, date:'2023-10-05', delta:100, deltaColor:'red' },
+      { amount:670, date:'2023-10-07', delta:300, deltaColor:'red' },
+      { amount:999, date:'2025-12-06', delta:1200, deltaColor:'red' },
+    ];
+
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const q = document.getElementById('q');
+    const totalsWrap = document.getElementById('totalsWrap');
+    const tTotal = document.getElementById('tTotal');
+    const tPaid = document.getElementById('tPaid');
+    const tRemain = document.getElementById('tRemain');
+    const boxModal = document.getElementById('boxModal');
+    const boxSearch = document.getElementById('boxSearch');
+    const boxList = document.getElementById('boxList');
+    const boxClose = document.getElementById('boxClose');
+    const fab = document.getElementById('fab');
+    const addDlg = document.getElementById('addDlg');
+    const inAmount = document.getElementById('inAmount');
+    const inNote = document.getElementById('inNote');
+    const inDate = document.getElementById('inDate');
+    const btnSave = document.getElementById('btnSave');
+    const btnCancel = document.getElementById('btnCancel');
+    // عناصر نافذة تفاصيل العميل
+    const cDlg = document.getElementById('cDlg');
+    const cTitle = document.getElementById('cTitle');
+    const cAfter = document.getElementById('cAfter');
+    const cAcc = document.getElementById('cAcc');
+    const cRemain = document.getElementById('cRemain');
+    const cDeposit = document.getElementById('cDeposit');
+    const cTotal = document.getElementById('cTotal');
+
+    let kind = 'tables'; // افتراضي
+    let status = 'all';
+    let paymentsTotal = 0; // مجموع الدفعات المضافة داخل نافذة الصندوق
+
+    // بيانات عملاء الصندوق للنافذة
+    const boxCustomers = [
+      { letter:'م', name:'أحمد محمد علي', badge:13, contact:'77734567', alt:'77876543', location:'صنعاء', table:100, amount:14320, count:2, datetime:'10-07-2020 | 10:45', staff:'اسم الموظف: عبد الكريم المسعودي' },
+      { letter:'ع', name:'سارة عبدالله حسن', badge:9, contact:'77734631', alt:'', location:'عدن', table:100, amount:111240, count:1, datetime:'10-07-2022 | 10:45', staff:'' },
+    ];
+
+    function openBoxModal(){
+      boxModal.classList.add('show');
+      fab.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      paymentsTotal = 0; // إعادة ضبط الدفعات عند فتح النافذة
+      renderBoxModal();
+    }
+
+    function closeBoxModal(){
+      boxModal.classList.remove('show');
+      fab.classList.remove('show');
+      document.body.style.overflow = '';
+      if (kind === 'box') render();
+    }
+
+    function renderBoxModal(){
+      const term = (boxSearch.value||'').trim();
+      const filtered = boxCustomers.filter(c => term==='' || c.name.includes(term));
+      boxList.innerHTML = '';
+      filtered.forEach(o => {
+        const el = document.createElement('div');
+        el.className = 'ocard';
+        el.innerHTML = `
+          <div class="otop">
+            <div class="o-badge">${o.letter||'ع'}</div>
+            <div class="o-name">${o.name}</div>
+            <div class="o-count">${o.badge}</div>
+          </div>
+          <div class="oline">رقم الاتصال: ${o.contact||'-'}   رقم احتياطي: ${o.alt||'-'}   الموقع: ${o.location||'-'}</div>
+          <div class="obottom">
+            <div class="o-left">
+              <span>${o.table}</span>
+              <span class="oicon">💬</span>
+            </div>
+            <div><span class="o-amount">${o.amount.toLocaleString('en-US')}</span> [${o.count}]</div>
+          </div>
+          ${o.datetime || o.staff ? `<div class="o-muted">${o.datetime||''}${o.datetime&&o.staff? ' | ' : ''}${o.staff||''}</div>` : ''}
+        `;
+        // فتح تفاصيل العميل عند الضغط على الاسم
+        const nameEl = el.querySelector('.o-name');
+        if (nameEl) nameEl.addEventListener('click', (ev)=>{ ev.stopPropagation(); openCustomerDlg(o); });
+        boxList.appendChild(el);
+      });
+
+      const total = filtered.reduce((s,c)=> s + (Number(c.amount)||0), 0);
+      const paid = paymentsTotal;
+      const remain = total - paid;
+      tTotal.textContent = total.toLocaleString('en-US');
+      tPaid.textContent = paid.toLocaleString('en-US');
+      tRemain.textContent = remain.toLocaleString('en-US');
+    }
+
+    // نافذة تفاصيل العميل داخل نافذة الصندوق
+    function openCustomerDlg(c){
+      // العنوان كما في الصورة: الاسم - المبلغ: (رقم الجدول) - عدد القطع
+      cTitle.textContent = `${c.name} - المبلغ: ${c.table} - عدد القطع: ${c.badge}`;
+      const total = Number(c.amount||0);
+      const deposit = Math.min(900, total); // قيمة توضيحية حسب النموذج
+      const remain = total - deposit;
+      // القيم داخل اللوحة
+      if (cAfter) cAfter.textContent = total.toLocaleString('en-US'); // الإجمالي بعد الخصم
+      if (cAcc) cAcc.textContent = deposit.toLocaleString('en-US');   // دفعة اعتماد الحساب
+      // الثلاثي السفلي
+      cTotal.textContent = total.toLocaleString('en-US');
+      cDeposit.textContent = deposit.toLocaleString('en-US');
+      cRemain.textContent = remain.toLocaleString('en-US');
+      cDlg.classList.add('show');
+    }
+    function closeCustomerDlg(){ cDlg.classList.remove('show'); }
+
+    // add payment dialog helpers
+    function openAddDlg(){
+      if (!boxModal.classList.contains('show')) return; // افتح فقط داخل نافذة الصندوق
+      addDlg.classList.add('show');
+      // تاريخ اليوم بصيغة YYYY-MM-DD
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth()+1).padStart(2,'0');
+      const dd = String(today.getDate()).padStart(2,'0');
+      inDate.value = `${yyyy}-${mm}-${dd}`;
+      inAmount.value = '';
+      inNote.value = '';
+      // default radio: له
+      const r = document.querySelector('input[name="inDest"][value="له"]');
+      if (r) r.checked = true;
+    }
+
+    function closeAddDlg(){ addDlg.classList.remove('show'); }
+
+    function render(){
+      listEl.innerHTML = '';
+      // ضبط تخطيط الحاوية بحسب التبويب: شبكة فقط للجداول والصندوق، عرض كامل لبقية القوائم
+      if (kind === 'tables' || kind === 'box') {
+        listEl.className = 'cards';
+        listEl.style.display = 'grid';
+      } else {
+        listEl.className = '';
+        listEl.style.display = 'block';
+      }
+      // تحكم بعرض فلاتر الحالة حسب التبويب
+      document.getElementById('status').style.display = (kind === 'tables') ? 'flex' : 'none';
+
+      // تحكم بشريط المجاميع وحقل البحث
+      if (kind === 'box') {
+        totalsWrap.style.display = 'block';
+        q.placeholder = 'ابحث بالمبلغ...';
+      } else {
+        totalsWrap.style.display = 'none';
+        q.placeholder = 'ابحث برقم الجدول...';
+      }
+
+      if (kind === 'box') {
+        // عرض الصندوق كبطاقات شبكة مع مجاميع سفلية
+        const filtered = boxItems.filter(b => {
+          return q.value.trim()==='' || String(b.amount).includes(q.value.trim());
+        });
+        emptyEl.style.display = filtered.length ? 'none' : 'block';
+
+        // بطاقات
+        filtered.forEach(b => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="badge">${b.amount}</div>
+            <div class="date">${b.date}</div>
+            <div class="box-amount ${b.deltaColor==='green'?'green':'red'}">${b.delta}</div>
+          `;
+          card.addEventListener('click', () => openBoxModal());
+          listEl.appendChild(card);
+        });
+
+        // حساب المجاميع
+        const total = filtered.reduce((s,b)=> s + (Number(b.amount)||0), 0);
+        const paid = filtered
+          .filter(b=>b.deltaColor==='green')
+          .reduce((s,b)=> s + (Number(b.delta)||0), 0);
+        const remain = filtered
+          .filter(b=>b.deltaColor==='red')
+          .reduce((s,b)=> s + (Number(b.delta)||0), 0);
+
+        tTotal.textContent = total.toLocaleString('en-US');
+        tPaid.textContent = paid.toLocaleString('en-US');
+        tRemain.textContent = remain.toLocaleString('en-US');
+        return;
+      }
+      if (kind === 'orders') {
+        // عرض الطلبات كقائمة عمودية
+        const wrap = document.createElement('div');
+        wrap.className = 'olist';
+        const filtered = orders.filter(o => q.value.trim()==='' || String(o.table).includes(q.value.trim()));
+        emptyEl.style.display = filtered.length ? 'none' : 'block';
+        filtered.forEach(o => {
+          const el = document.createElement('div');
+          el.className = 'ocard';
+          el.innerHTML = `
+            <div class="otop">
+              <div class="o-badge">${o.letter||'ع'}</div>
+              <div class="o-name">${o.name}</div>
+              <div class="o-count">${o.badge}</div>
+            </div>
+            <div class="oline">رقم الاتصال: ${o.contact}   رقم احتياطي: ${o.alt}   الموقع: ${o.location}</div>
+            <div class="obottom">
+              <div class="o-left">
+                <span>${o.table}</span>
+                <span class="oicon">💬</span>
+              </div>
+              <div><span class="o-amount">${o.amount}</span> [${o.count}]</div>
+            </div>
+            ${o.datetime || o.staff ? `<div class="o-muted">${o.datetime}${o.datetime&&o.staff? ' | ' : ''}${o.staff}</div>` : ''}
+          `;
+          wrap.appendChild(el);
+        });
+        listEl.appendChild(wrap);
+        return;
+      }
+
+      if (kind === 'missing') {
+        // عرض القطع الناقصة كقائمة عمودية
+        const wrap = document.createElement('div');
+        wrap.className = 'mlist';
+        const filtered = missing.filter(m => q.value.trim()==='' || String(m.table).includes(q.value.trim()));
+        emptyEl.style.display = filtered.length ? 'none' : 'block';
+        filtered.forEach(m => {
+          const el = document.createElement('div');
+          el.className = 'mcard' + (m.highlight ? ' green' : '');
+          el.innerHTML = `
+            <div class="mtop">
+              <div class="m-badge">${m.letter||'م'}</div>
+              <div class="m-name">${m.name}</div>
+              <div class="m-count">${m.badge}</div>
+            </div>
+            <div class="mline">اسم القطعة: ${m.part}   سعر القطعة: ${m.price}</div>
+            <div class="mline">ملاحظة: ${m.note}</div>
+            <div class="mbottom">
+              <div class="m-left">
+                <span>${m.table}</span>
+                <span class="micon">≡</span>
+              </div>
+              <div><span class="m-amount">${m.amount}</span> [${m.count}]</div>
+            </div>
+            ${m.datetime || m.staff ? `<div class="m-muted">${m.datetime}${m.datetime&&m.staff? ' | ' : ''}${m.staff}</div>` : ''}
+          `;
+          wrap.appendChild(el);
+        });
+        listEl.appendChild(wrap);
+        return;
+      }
+
+      // عرض الجداول الافتراضي (شبكة)
+      let filtered = items.filter(it => {
+        const matchQ = q.value.trim() === '' || String(it.num).includes(q.value.trim());
+        let matchStatus = true;
+        if (status === 'sorted') matchStatus = !!it.sorted;
+        else if (status === 'unsorted') matchStatus = !it.sorted;
+        return matchQ && matchStatus;
+      });
+
+      emptyEl.style.display = filtered.length ? 'none' : 'block';
+
+      filtered.forEach(it => {
+        const card = document.createElement('div');
+        card.className = 'card' + (it.sorted ? ' green' : '');
+        // Customer-service visual for tables
+        const delivered = !!it.deliveredAt;
+        const ddate = it.date || (it.createdAt ? `${it.createdAt.getFullYear()}-${String(it.createdAt.getMonth()+1).padStart(2,'0')}-${String(it.createdAt.getDate()).padStart(2,'0')}` : '');
+        const dtime = (delivered && it.deliveredAt instanceof Date) ? `${String(it.deliveredAt.getHours()).padStart(2,'0')}:${String(it.deliveredAt.getMinutes()).padStart(2,'0')}` : '';
+        const ddate2 = (delivered && it.deliveredAt instanceof Date) ? `${it.deliveredAt.getFullYear()}-${String(it.deliveredAt.getMonth()+1).padStart(2,'0')}-${String(it.deliveredAt.getDate()).padStart(2,'0')}` : '';
+        card.innerHTML = `
+          <div class="num">${it.num}</div>
+          <div class="date">${ddate}</div>
+          ${delivered ? `<div class=\"meta-row\"><span>ص ${dtime}</span><span>${ddate2}</span></div>` : ''}
+          <div class="s-actions">
+            <button class="sbtn ok" data-action="sorted" type="button">تم الفرز</button>
+            <button class="sbtn bad" data-action="unsorted" type="button">لم يتم الفرز</button>
+          </div>
+        `;
+        card.addEventListener('click', ()=> openTModal(it.num));
+        // set active state for sort buttons and handlers
+        const bSorted = card.querySelector('[data-action="sorted"]');
+        const bUnsorted = card.querySelector('[data-action="unsorted"]');
+        if (it.sorted === true) {
+          bSorted.classList.add('active');
+          bUnsorted.classList.remove('active');
+        } else if (it.sorted === false) {
+          bUnsorted.classList.add('active');
+          bSorted.classList.remove('active');
+        }
+        if (bSorted) bSorted.addEventListener('click', (e)=>{ e.stopPropagation(); it.sorted = true; render(); });
+        if (bUnsorted) bUnsorted.addEventListener('click', (e)=>{ e.stopPropagation(); it.sorted = false; render(); });
+        listEl.appendChild(card);
+      });
+    }
+
+    // ربط البحث
+    q.addEventListener('input', render);
+
+    // ربط الفلاتر العلوية (نفس الشكل فقط حالياً)
+    document.querySelectorAll('#filters .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filters .pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        kind = btn.dataset.kind;
+        render();
+      });
+    });
+
+    // ربط فلاتر الحالة
+    document.querySelectorAll('#status .sub').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#status .sub').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        status = btn.dataset.status;
+        render();
+      });
+    });
+
+    // ربط أحداث نافذة الصندوق
+    if (boxClose) boxClose.addEventListener('click', (e)=>{ e.preventDefault(); closeBoxModal(); });
+    if (boxModal) boxModal.addEventListener('click', (e)=>{ if (e.target === boxModal) closeBoxModal(); });
+    if (boxSearch) boxSearch.addEventListener('input', renderBoxModal);
+    if (fab) fab.addEventListener('click', openAddDlg);
+    if (btnCancel) btnCancel.addEventListener('click', (e)=>{ e.preventDefault(); closeAddDlg(); });
+    if (addDlg) addDlg.addEventListener('click', (e)=>{ if (e.target === addDlg) closeAddDlg(); });
+    if (btnSave) btnSave.addEventListener('click', (e)=>{
+      e.preventDefault();
+      const amt = parseFloat(inAmount.value);
+      if (isNaN(amt) || amt <= 0) { inAmount.focus(); return; }
+      // read destination radio (له/هنا) for future use
+      const destEl = document.querySelector('input[name="inDest"]:checked');
+      const destVal = destEl ? destEl.value : 'له';
+      // ملاحظة وتاريخ محفوظان للاستخدام المحسن لاحقاً
+      paymentsTotal += amt;
+      // يمكنك لاحقاً استخدام destVal و inNote.value و inDate.value لحفظ التفاصيل
+      closeAddDlg();
+      renderBoxModal();
+    });
+    // إغلاق نافذة تفاصيل العميل عند النقر خارجها
+    if (cDlg) cDlg.addEventListener('click', (e)=>{ if (e.target === cDlg) closeCustomerDlg(); });
+
+    // تفويض نقر لفتح النافذة عند الضغط على أي بطاقة داخل تبويب الصندوق
+    if (listEl) listEl.addEventListener('click', (e) => {
+      if (kind !== 'box') return;
+      const card = e.target.closest('.card');
+      if (card) openBoxModal();
+    });
+
+    // ====== T-Modal logic (Customer Service parity) ======
+    const tBackdrop = document.getElementById('tBackdrop');
+    const tSearch = document.getElementById('tSearch');
+    const tList = document.getElementById('tList');
+    const tFilters = Array.from(document.querySelectorAll('#tFilters .tfilter'));
+    // حالة المودال
+    const tState = { current: [], tableNum: null, filter: 'all', q: '' };
+    // بيانات العملاء لكل جدول (نموذجية)
+    const tableCustomers = {
+      101: [
+        { name:'محمد صالح', badge:5, contact:'77711122', alt:'', location:'صنعاء', amount:'3,000', count:1, date:'10-10-2023', time:'12:45', staff:'اسم الموظف: عمر عبد الرحمن' }
+      ],
+      102: [
+        { name:'أحمد علي', badge:2, contact:'77711122', alt:'', location:'عدن', amount:'-1,200', count:1, date:'10-11-2023', time:'08:10', staff:'' }
+      ],
+      103: [
+        { name:'سالم يوسف', badge:7, contact:'77711122', alt:'', location:'الحديدة', amount:'5,000', count:1, date:'10-09-2023', time:'10:45', staff:'اسم الموظف: سليم' }
+      ],
+      104: [
+        { name:'سارة خالد', badge:3, contact:'77711122', alt:'', location:'حضرموت', amount:'0', count:2, date:'10-12-2023', time:'14:20', staff:'' }
+      ]
+    };
+
+    function openTModal(tableNum){
+      const list = tableCustomers[tableNum] || [];
+      tState.current = list;
+      tState.tableNum = tableNum;
+      tState.filter = 'all';
+      tState.q = '';
+      if (tSearch) tSearch.value = '';
+      tFilters.forEach(b=> b.classList.toggle('active', b.dataset.filter==='all'));
+      tApply();
+      if (tBackdrop){ tBackdrop.style.display = 'flex'; document.body.style.overflow='hidden'; }
+    }
+    function closeTModal(){ if (tBackdrop){ tBackdrop.style.display = 'none'; document.body.style.overflow=''; } }
+    function tApply(){
+      let data = [...tState.current];
+      if (tState.q){
+        const qq = tState.q.trim();
+        data = data.filter(x => (x.name||'').includes(qq));
+      }
+      if (tState.filter === 'delivery'){
+        data = data.filter(x => x.delivered === true);
+      }
+      renderTList(data, tState.tableNum);
+    }
+    function renderTList(list, tableNum){
+      tList.innerHTML = '';
+      list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'tcard';
+        card.innerHTML = `
+          <div class="t-top">
+            <div class="t-avatar">؟</div>
+            <div class="t-name">${item.name}</div>
+            <div class="t-badge">${item.badge != null ? item.badge : ''}</div>
+          </div>
+          <div class="t-line">رقم الاتصال: ${item.contact||''}${item.alt? '   رقم احتياطي: '+item.alt : ''}   الموقع: ${item.location||''}</div>
+          <div class="t-bottom">
+            <div class="t-left">
+              <span>${tableNum}</span>
+              <span class="t-icon">💬</span>
+              <span class="t-icon t-icon-pay" data-table="${tableNum}" role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); openPayFor(${tableNum});">$</span>
+              <span class="t-icon t-icon-note" data-table="${tableNum}" role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); openNoteFor(${tableNum});">≡</span>
+            </div>
+            <div><span class="t-amount-red">${item.amount}</span> [${item.count||0}]</div>
+          </div>
+          <div class="t-muted">${item.date||''}|${item.time||''}     اسم الموظف: ${item.staff||''}</div>`;
+        tList.appendChild(card);
+        // ربط أيقونة الدفع لفتح نموذج تفاصيل الدفع (كما في خدمة العملاء)
+        const pay = card.querySelector('.t-icon-pay');
+        if (pay){
+          pay.addEventListener('click', (e)=>{ e.stopPropagation(); e.preventDefault(); openPayFor(tableNum); });
+        }
+        // ربط أيقونة الملاحظات كما في خدمة العملاء
+        const note = card.querySelector('.t-icon-note');
+        if (note){
+          note.addEventListener('click', (e)=>{ e.stopPropagation(); e.preventDefault(); openNoteFor(tableNum); });
+        }
+        // ربط النقر على الاسم وأعلى البطاقة لفتح البروفايل
+        const nameEl = card.querySelector('.t-name');
+        const topEl = card.querySelector('.t-top');
+        const bindOpenProfile = (el)=>{ if(!el) return; el.style.cursor='pointer'; el.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); openProfile(item, tableNum); }); };
+        bindOpenProfile(nameEl);
+        bindOpenProfile(topEl);
+      });
+    }
+    // Helpers to manage profile, notes, and CS modals
+    const pBackdrop = document.getElementById('pBackdrop');
+    const pNum = document.getElementById('pNum');
+    const pName = document.getElementById('pName');
+    const pBadge = document.getElementById('pBadge');
+    const pAfter = document.getElementById('pAfter');
+    const pR = document.getElementById('pR');
+    const pG = document.getElementById('pG');
+    const pO = document.getElementById('pO');
+
+    function openProfile(item, tableNum){
+      if (!pBackdrop) return;
+      const red = Math.abs(Number((item.amount||'').toString().replace(/,/g,''))) || 0;
+      const green = item.gain || 800;
+      const orange = red + green;
+      if (pNum) pNum.textContent = String(tableNum||'');
+      if (pName) pName.textContent = item.name || '';
+      if (pBadge) pBadge.textContent = item.badge != null ? String(item.badge) : '';
+      if (pR) pR.textContent = red.toLocaleString('en-US');
+      if (pG) pG.textContent = green.toLocaleString('en-US');
+      if (pO) pO.textContent = orange.toLocaleString('en-US');
+      if (pAfter) pAfter.textContent = orange.toLocaleString('en-US');
+      pBackdrop.style.display = 'flex';
+    }
+    function closeProfile(){ if (pBackdrop) pBackdrop.style.display = 'none'; }
+
+    const noteBackdrop = document.getElementById('noteBackdrop');
+    const nText = document.getElementById('nText');
+    const nSave = document.getElementById('nSave');
+    const nCancel = document.getElementById('nCancel');
+    const notesByTable = {};
+    let noteForTable = null;
+    function openNote(tableNum){ noteForTable = tableNum; if (nText) nText.value = notesByTable[tableNum] || ''; if (noteBackdrop){ noteBackdrop.style.display='flex'; nText&&nText.focus(); } }
+    // تطابق خدمة العملاء: اسم الدالة المستدعاة من الأيقونة
+    function openNoteFor(tableNum){ openNote(tableNum); }
+    function closeNote(){ if (noteBackdrop) noteBackdrop.style.display='none'; }
+
+    const csModal = document.getElementById('csModal');
+    const csCancel = document.getElementById('csCancel');
+    const csUploadBtn = document.getElementById('csUploadBtn');
+    const csUpload = document.getElementById('csUpload');
+    const csUploadName = document.getElementById('csUploadName');
+    function openCSModal(tableNum){
+      // set today date
+      const d = new Date();
+      const pad2 = n=> String(n).padStart(2,'0');
+      const dd = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+      const el = document.getElementById('cs-date');
+      if (el) el.value = dd;
+      if (csModal){ csModal.classList.add('visible'); }
+    }
+    function closeCSModal(){ if (csModal){ csModal.classList.remove('visible'); } }
+    // Payment modal helpers
+    const payBackdrop = document.getElementById('payBackdrop');
+    const pType = document.getElementById('pType');
+    const pSender = document.getElementById('pSender');
+    const pAmount = document.getElementById('pAmount');
+    const pTransferNo = document.getElementById('pTransferNo');
+    const pNote = document.getElementById('pNote');
+    const pDate = document.getElementById('pDate');
+    const pSave = document.getElementById('pSave');
+    const pCancel = document.getElementById('pCancel');
+    let payTarget = null;
+    function openPayModal(o){
+      payTarget = o;
+      // defaults
+      const d = new Date();
+      const pad2 = n=> String(n).padStart(2,'0');
+      if (pDate) pDate.value = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+      if (pAmount) pAmount.value = '';
+      if (pSender) pSender.value = '';
+      if (pTransferNo) pTransferNo.value = '';
+      if (pNote) pNote.value = '';
+      if (pType) pType.value = 'حاسب';
+      if (payBackdrop) payBackdrop.style.display = 'flex';
+    }
+    function closePayModal(){ if (payBackdrop) payBackdrop.style.display = 'none'; }
+    // تطابق خدمة العملاء: فتح الدفع من الأيقونة مع افتراضات مماثلة
+    function openPayFor(tableNum){
+      if (typeof pType !== 'undefined') pType.value = 'كريمي';
+      if (typeof pSender !== 'undefined') pSender.value = '';
+      if (typeof pAmount !== 'undefined') pAmount.value = '';
+      if (typeof pTransferNo !== 'undefined') pTransferNo.value = '';
+      if (typeof pNote !== 'undefined') pNote.value = '';
+      const d = new Date();
+      const pad2 = n=>String(n).padStart(2,'0');
+      if (typeof pDate !== 'undefined') pDate.value = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+      if (payBackdrop) payBackdrop.style.display = 'flex';
+    }
+    // Close tmodal on outside click
+    if (tBackdrop) tBackdrop.addEventListener('click', (e)=>{ if (e.target === tBackdrop) closeTModal(); });
+    if (tSearch) tSearch.addEventListener('input', (e)=>{ tState.q = e.target.value; tApply(); });
+    if (tFilters.length) tFilters.forEach(b=> b.addEventListener('click', ()=>{ tFilters.forEach(x=>x.classList.remove('active')); b.classList.add('active'); tState.filter=b.dataset.filter; tApply(); }));
+    // Event delegation for T-Modal icons (ensures clicks work after re-render)
+    if (tList) tList.addEventListener('click', (e)=>{
+      const payEl = e.target.closest('.t-icon-pay');
+      if (payEl){ e.preventDefault(); e.stopPropagation(); if (tState && tState.tableNum!=null) openPayFor(tState.tableNum); return; }
+      const noteEl = e.target.closest('.t-icon-note');
+      if (noteEl){ e.preventDefault(); e.stopPropagation(); if (tState && tState.tableNum!=null) openNoteFor(tState.tableNum); return; }
+    });
+    // global modal listeners
+    if (pBackdrop) pBackdrop.addEventListener('click', (e)=>{ if (e.target === pBackdrop) closeProfile(); });
+    if (noteBackdrop) noteBackdrop.addEventListener('click', (e)=>{ if (e.target === noteBackdrop) closeNote(); });
+    if (nCancel) nCancel.addEventListener('click', (e)=>{ e.preventDefault(); closeNote(); });
+    if (nSave) nSave.addEventListener('click', (e)=>{ e.preventDefault(); if (noteForTable!=null){ notesByTable[noteForTable] = (nText&&nText.value)||''; } closeNote(); });
+    if (csCancel) csCancel.addEventListener('click', (e)=>{ e.preventDefault(); closeCSModal(); });
+    if (csUploadBtn) csUploadBtn.addEventListener('click', (e)=>{ e.preventDefault(); csUpload && csUpload.click(); });
+    if (csUpload) csUpload.addEventListener('change', ()=>{ if (csUpload && csUpload.files && csUpload.files[0]) { csUploadName.textContent = csUpload.files[0].name; } else { csUploadName.textContent = ''; } });
+    if (csModal) csModal.addEventListener('click', (e)=>{ if (e.target === csModal) closeCSModal(); });
+    // payment modal listeners
+    if (payBackdrop) payBackdrop.addEventListener('click', (e)=>{ if (e.target === payBackdrop) closePayModal(); });
+    if (pCancel) pCancel.addEventListener('click', (e)=>{ e.preventDefault(); closePayModal(); });
+    if (pSave) pSave.addEventListener('click', (e)=>{
+      e.preventDefault();
+      // Minimal validation
+      const amt = parseFloat((pAmount && pAmount.value) || '');
+      if (isNaN(amt) || amt <= 0){ if (pAmount) pAmount.focus(); return; }
+      // Here you can push to payments array or send to backend; we close for now
+      closePayModal();
+    });
+
+    render();
+  </script>
+</body>
+</html>

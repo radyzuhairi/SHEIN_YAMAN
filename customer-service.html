@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>بيانات العملاء - SHEIN YAMAN</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #f4e9e3;
+            --primary-dark: #d4b2a3;
+            --text-dark: #333;
+            --text-light: #888;
+            --border-color: #ddd;
+            --background-light: #f9f9f9;
+            --white: #fff;
+        }
+        /* واجهة تفاصيل الجدول (ملء الشاشة) */
+        .table-view {
+            position: fixed;
+            inset: 0;
+            background: #fff;
+            display: none;
+            flex-direction: column;
+            z-index: 3000;
+        }
+        .table-view.visible { display: flex; }
+        .table-view .tv-header {
+            padding: 20px 20px 8px;
+        }
+        .table-view .tv-title {
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.6rem;
+            letter-spacing: 1px;
+        }
+        .tv-search {
+            position: relative;
+            margin: 12px 16px 8px;
+        }
+        .tv-search input {
+            width: 100%;
+            padding: 14px 46px 14px 16px;
+            border-radius: 28px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        .tv-search .icon { position:absolute; top:50%; right:18px; transform:translateY(-50%); }
+        .tv-filters { display:flex; gap:10px; padding:8px 16px; flex-wrap: wrap; }
+        .tv-filter {
+            padding: 8px 16px;
+            border-radius: 18px;
+            border: 1px solid #bbb;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .tv-filter.active { background: var(--primary-color); border-color: var(--primary-dark); font-weight:700; }
+        .tv-content { flex:1; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:1rem; }
+        .tv-bottom {
+            position: relative;
+            padding: 10px 16px 18px;
+            background: transparent;
+        }
+        .tv-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            background: #a57554;
+            color: #fff;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        .tv-stat .label { opacity: .9; }
+        .tv-stat .value { font-weight: 800; font-size: 1.05rem; }
+        .tv-fab {
+            position: absolute;
+            right: 18px;
+            top: -22px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background: #fff;
+            box-shadow: 0 6px 16px rgba(0,0,0,.2);
+            display:flex; align-items:center; justify-content:center; cursor:pointer;
+        }
+        .tv-close {
+            position:absolute; left:12px; top:18px; background:transparent; border:none; cursor:pointer;
+        }
+        /* مودال إضافة تفاصيل داخل واجهة الجدول */
+        .tv-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.25);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 4000;
+        }
+        .tv-modal.visible { display: flex; }
+        .tv-modal .sheet {
+            width: min(520px, 92vw);
+            background: #fff;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.18);
+        }
+        .tv-modal .sheet h3 { text-align:center; margin: 6px 0 12px; }
+        .tv-modal .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px; }
+        .tv-input {
+            background:#f8f8f8;
+            border:1px solid #e6e6e6;
+            border-radius:12px;
+            padding:12px;
+            box-sizing:border-box;
+        }
+        .tv-radio-line { display:flex; align-items:center; justify-content:space-between; margin:8px 8px 14px; }
+        .tv-radio-group { display:flex; gap:14px; align-items:center; }
+        .tv-actions { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px; }
+        .btn-save { background:#a57554; color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer; }
+        .btn-cancel { background:#fff; color:#a57554; border:2px solid #a57554; padding:10px; border-radius:12px; font-weight:700; cursor:pointer; }
+        body {
+            font-family: 'Tajawal', Arial, sans-serif;
+            margin: 0;
+            background-color: var(--background-light);
+            direction: rtl;
+            color: var(--text-dark);
+        }
+        .page-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .back-link {
+            text-decoration: none;
+            color: #555;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            color: #000;
+        }
+        .search-bar {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .search-bar input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        .search-bar .search-icon {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid #ccc;
+            background-color: var(--white);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .filter-btn.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-dark);
+            font-weight: 700;
+        }
+        .filter-btn.all {
+            border-color: #000;
+            font-weight: 700;
+        }
+        .subfilters {
+            display: none;
+            gap: 10px;
+            margin-top: -10px;
+            margin-bottom: 20px;
+        }
+        .subfilters.visible { display: flex; }
+        .sub-filter-btn {
+            padding: 8px 16px;
+            border-radius: 18px;
+            border: 1px solid #bbb;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            transition: all .15s ease-in-out;
+        }
+        .sub-filter-btn:hover { filter: brightness(0.98); }
+        .sub-filter-btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-dark);
+            font-weight: 700;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        .content-area {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-light);
+        }
+        .item-card {
+            text-align: right;
+            margin: 10px 0;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .table-card {
+            text-align: right;
+            margin: 10px 0;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        /* إبراز الجداول المسلّمة */
+        .table-card.delivered { border-color: #19b24b; box-shadow: 0 0 0 2px rgba(25,178,75,.2) inset; }
+        .table-card .delivered-line { color:#16a34a; font-weight:700; font-size:.9rem; margin-top:4px; }
+        .table-num {
+            background: var(--primary-color);
+            color: #000;
+            border: 1px solid var(--primary-dark);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-weight: 700;
+            min-width: 42px;
+            text-align: center;
+        }
+        .table-meta { color: #666; font-size: .95rem; }
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: pointer;
+            border: none;
+            z-index: 1000;
+        }
+        .fab svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        /* ضمان عدم ظهور بطاقات الجداول خارج تبويب الجداول */
+        body.mode-customers #items-list .table-card { display: none; }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: var(--white);
+            padding: 32px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: translateY(0);
+        }
+        .modal-content h2 {
+            margin-top: 0;
+            margin-bottom: 32px;
+            font-size: 1.5rem;
+            text-align: center;
+        }
+        /* حقول على شكل بطاقات */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 16px;
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 500;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            box-sizing: border-box;
+            background-color: #fafafa;
+            border-radius: 12px;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border: 2px solid var(--text-dark);
+        }
+        .radio-group {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            margin-bottom: 0;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+        .radio-group input[type="radio"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            margin: 0;
+            transition: all 0.1s ease-in-out;
+            position: relative;
+            cursor: pointer;
+        }
+        .radio-group input[type="radio"]:checked {
+            border-color: var(--text-dark);
+        }
+        .radio-group input[type="radio"]:checked::after {
+            content: '';
+            display: block;
+            width: 10px;
+            height: 10px;
+            background-color: var(--text-dark);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .form-group textarea {
+            resize: none;
+            min-height: 60px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 32px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 25px;
+            border: 1px solid var(--text-dark);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-cancel {
+            background-color: var(--white);
+            color: var(--text-dark);
+        }
+        .btn-cancel:hover {
+            background-color: #f5f5f5;
+        }
+        .btn-save {
+            background-color: #8b5a3c; /* بني أغمق لمزيد من التباين */
+            border-color: #8b5a3c;
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(139, 90, 60, 0.35);
+        }
+        .btn-save:hover {
+            background-color: #784d35; /* أغمق عند التحويم */
+            border-color: #784d35;
+            box-shadow: 0 6px 16px rgba(120, 77, 53, 0.45);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="header">
+            <h1>خدمة العملاء</h1>
+            <a href="index.html" class="back-link">
+                <span>العودة</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+        </div>
+
+    <!-- Table Full View -->
+    <div class="table-view" id="table-view">
+        <div class="tv-header">
+            <button class="tv-close" id="tv-close" title="إغلاق">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tv-title">SHEIN YAMAN</div>
+        </div>
+        <div class="tv-search">
+            <input type="text" placeholder="ابحث بالاسم الرباعي..."/>
+            <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm10 2l-4.35-4.35" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="tv-filters">
+            <button class="tv-filter" id="tv-site">الموقع</button>
+            <button class="tv-filter" id="tv-govs">المحافظات</button>
+            <button class="tv-filter" id="tv-delivery">التوصيل</button>
+            <button class="tv-filter active" id="tv-all">الكل</button>
+        </div>
+        <div class="tv-content">لا يوجد نتائج</div>
+        <div class="tv-bottom">
+            <button class="tv-fab" id="tv-fab">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="tv-stats">
+                <div class="tv-stat"><div class="label">عدد القطع</div><div class="value">0</div></div>
+                <div class="tv-stat"><div class="label">الإجمالي بعد الخصم</div><div class="value">0</div></div>
+                <div class="tv-stat"><div class="label">المدفوع</div><div class="value">0</div></div>
+                <div class="tv-stat"><div class="label">المتبقي</div><div class="value">0</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: إضافة تفاصيل داخل واجهة الجدول -->
+    <div class="tv-modal" id="tv-modal">
+        <div class="sheet">
+            <h3>إضافة تفاصيل</h3>
+            <div class="tv-radio-line">
+                <div class="tv-radio-group">
+                    <label><input type="radio" name="tv-type" value="delegate" checked> مندوب</label>
+                    <label><input type="radio" name="tv-type" value="client"> عميل</label>
+                </div>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-name" placeholder="الاسم الرباعي"/>
+                <input class="tv-input" id="tv-date" type="date" placeholder="التاريخ"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-count" type="number" placeholder="عدد القطع"/>
+                <input class="tv-input" id="tv-items" type="number" placeholder="عدد القطع..."/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-total" type="number" placeholder="الإجمالي"/>
+                <input class="tv-input" id="tv-percent" type="number" placeholder="% النسبة"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-price" type="number" placeholder="سعر الناقلة (SR)"/>
+                <input class="tv-input" id="tv-paid" type="number" placeholder="المبلغ المدفوع"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-phone" type="tel" placeholder="رقم الاتصال"/>
+                <input class="tv-input" id="tv-alt" type="tel" placeholder="رقم احتياطي"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-place" placeholder="موقع الاستلام"/>
+                <input class="tv-input" id="tv-location" placeholder="اللوكيشن"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-link-all" placeholder="رابط الكل"/>
+                <input class="tv-input" id="tv-link-dup" placeholder="رابط المكرر"/>
+            </div>
+            <div class="row">
+                <input class="tv-input" id="tv-note" placeholder="ملاحظة"/>
+                <div style="display:flex; align-items:center; gap:14px; justify-content:center;">
+                    <label><input type="radio" name="tv-scope" value="site"> الموقع</label>
+                    <label><input type="radio" name="tv-scope" value="govs"> المحافظات</label>
+                    <label><input type="radio" name="tv-scope" value="delivery" checked> التوصيل</label>
+                </div>
+            </div>
+            <div class="tv-actions">
+                <button class="btn-save" id="tv-save">حفظ</button>
+                <button class="btn-cancel" id="tv-cancel">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+        <div class="search-bar">
+            <input type="text" placeholder="ابحث برقم الجدول...">
+            <div class="search-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm10 2l-4.35-4.35" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" id="tab-customers">بيانات العملاء</button>
+            <button class="filter-btn" id="tab-tables">الجداول</button>
+            <button class="filter-btn" data-city="other" id="filter-other">محافظات</button>
+            <button class="filter-btn" data-city="sanaa" id="filter-sanaa">صنعاء</button>
+            <button class="filter-btn all" id="filter-all">الكل</button>
+        </div>
+        <div class="subfilters" id="subfilters">
+            <button class="sub-filter-btn" data-type="client" id="sub-client">عميل</button>
+            <button class="sub-filter-btn" data-type="delegate" id="sub-delegate">مندوب</button>
+        </div>
+
+        <div class="content-area" id="list-area">
+            <p id="empty-msg">لا يوجد بيانات حالياً</p>
+            <div id="items-list"></div>
+        </div>
+    </div>
+
+    <button class="fab" id="add-client-btn">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <!-- Add Client Modal -->
+    <div class="modal-overlay" id="add-client-modal">
+        <div class="modal-content">
+            <h2>إضافة عميل جديد</h2>
+            <form id="new-client-form">
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="client-type" value="delegate" checked>
+                        <span>مندوب</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="client-type" value="client">
+                        <span>عميل</span>
+                    </label>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="full-name">الاسم الرباعي</label>
+                        <input type="text" id="full-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone-number">رقم الاتصال</label>
+                        <input type="tel" id="phone-number" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="alt-phone">رقم احتياطي</label>
+                        <input type="tel" id="alt-phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="pickup-place">موقع الاستلام</label>
+                        <input type="text" id="pickup-place">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="location">اللوكيشن</label>
+                        <input type="text" id="location" placeholder="رابط الموقع أو وصف مختصر">
+                    </div>
+                </div>
+
+                <div class="radio-group">
+                    <label>
+                        <input type="radio" name="city" value="sanaa" checked>
+                        <span>صنعاء</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="city" value="other">
+                        <span>محافظة أخرى</span>
+                    </label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn btn-cancel" id="cancel-btn">إلغاء</button>
+                    <button type="submit" class="modal-btn btn-save">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const addClientBtn = document.getElementById('add-client-btn');
+        const addClientModal = document.getElementById('add-client-modal');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const form = document.getElementById('new-client-form');
+
+        // عناصر الفلاتر
+        const subfilters = document.getElementById('subfilters');
+        const filterSanaa = document.getElementById('filter-sanaa');
+        const filterOther = document.getElementById('filter-other');
+        const filterAll = document.getElementById('filter-all');
+        const subClient = document.getElementById('sub-client');
+        const subDelegate = document.getElementById('sub-delegate');
+        const tabCustomers = document.getElementById('tab-customers');
+        const tabTables = document.getElementById('tab-tables');
+        const mainFilterButtons = Array.from(document.querySelectorAll('.filters .filter-btn'));
+        const itemsList = document.getElementById('items-list');
+        const emptyMsg = document.getElementById('empty-msg');
+
+        // تخزين بيانات مؤقت
+        const items = [];
+        const tables = [];
+        let currentTab = 'customers'; // 'customers' | 'tables'
+        let cityFilter = null;     // 'sanaa' | 'other' | null
+        let typeFilter = null;     // 'client' | 'delegate' | null
+
+        function renderCustomers() {
+            itemsList.innerHTML = '';
+            emptyMsg.textContent = 'لا يوجد بيانات حالياً';
+            const filtered = items.filter(it => {
+                const cityOk = cityFilter ? it.city === cityFilter : true;
+                const typeOk = typeFilter ? it.type === typeFilter : true;
+                return cityOk && typeOk;
+            });
+            if (filtered.length === 0) { emptyMsg.style.display = 'block'; return; }
+            emptyMsg.style.display = 'none';
+            filtered.forEach(it => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `<strong>${it.name}</strong> — ${it.type === 'client' ? 'عميل' : 'مندوب'} • ${it.city === 'sanaa' ? 'صنعاء' : 'محافظة أخرى'}<br><span style="color:#888">${it.phone}${it.alt ? ' / ' + it.alt : ''}</span>`;
+                itemsList.appendChild(card);
+            });
+        }
+
+        function formatDateTime(d) {
+            const pad = n => String(n).padStart(2,'0');
+            const yyyy = d.getFullYear();
+            const mm = pad(d.getMonth()+1);
+            const dd = pad(d.getDate());
+            const hh = pad(d.getHours());
+            const mi = pad(d.getMinutes());
+            return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+        }
+
+        // دالة تصيير مركزية: تعرض المحتوى حسب التبويب الحالي فقط
+        function render() {
+            // ضبط صنف الـ body حسب التبويب
+            const isTables = (currentTab === 'tables');
+            document.body.classList.toggle('mode-tables', isTables);
+            document.body.classList.toggle('mode-customers', !isTables);
+
+            itemsList.innerHTML = '';
+            if (isTables) {
+                renderTables();
+            } else {
+                renderCustomers();
+            }
+        }
+
+        function renderTables() {
+            itemsList.innerHTML = '';
+            emptyMsg.textContent = 'لا يوجد جداول حالياً';
+            if (tables.length === 0) { emptyMsg.style.display = 'block'; return; }
+            emptyMsg.style.display = 'none';
+            tables.forEach(t => {
+                const row = document.createElement('div');
+                row.className = 'table-card' + (t.deliveredAt ? ' delivered' : '');
+                row.innerHTML = `
+                    <div class="table-meta">
+                        <strong>جدول #${t.num}</strong><br>
+                        <span>${formatDateTime(t.createdAt)}</span>
+                        ${t.deliveredAt ? `<div class="delivered-line">ص ${formatDateTime(t.deliveredAt)}</div>` : ''}
+                    </div>
+                    <div class="table-num">${t.num}</div>
+                `;
+                // فتح واجهة تفاصيل الجدول ضمن نفس الصفحة
+                row.addEventListener('click', () => openTableView(t));
+                itemsList.appendChild(row);
+            });
+        }
+
+        function setActiveSub(type) {
+            subClient.classList.toggle('active', type === 'client');
+            subDelegate.classList.toggle('active', type === 'delegate');
+        }
+
+        function showSubfilters(show) {
+            subfilters.classList.toggle('visible', !!show);
+            if (!show) {
+                typeFilter = null;
+                setActiveSub(null);
+            }
+        }
+
+        function setActiveMain(btn) {
+            mainFilterButtons.forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        }
+
+        // أحداث الفلاتر الرئيسية
+        filterSanaa.addEventListener('click', () => {
+            cityFilter = 'sanaa';
+            showSubfilters(true);
+            // اختيار افتراضي: عميل
+            typeFilter = 'client';
+            setActiveSub('client');
+            setActiveMain(filterSanaa);
+            currentTab = 'customers';
+            closeTableView();
+            render();
+        });
+        filterOther.addEventListener('click', () => {
+            cityFilter = 'other';
+            showSubfilters(true);
+            // اختيار افتراضي: عميل
+            typeFilter = 'client';
+            setActiveSub('client');
+            setActiveMain(filterOther);
+            currentTab = 'customers';
+            closeTableView();
+            render();
+        });
+        filterAll.addEventListener('click', () => {
+            cityFilter = null;
+            typeFilter = null;
+            showSubfilters(false);
+            setActiveMain(filterAll);
+            currentTab = 'customers';
+            closeTableView();
+            render();
+        });
+
+        // إعادة التحديد إلى "بيانات العملاء" وإرجاع الوضع الافتراضي
+        tabCustomers.addEventListener('click', () => {
+            cityFilter = null;
+            typeFilter = null;
+            showSubfilters(false);
+            setActiveMain(tabCustomers);
+            currentTab = 'customers';
+            closeTableView();
+            render();
+        });
+
+        // تفعيل تبويب الجداول
+        tabTables.addEventListener('click', () => {
+            setActiveMain(tabTables);
+            showSubfilters(false);
+            currentTab = 'tables';
+            render();
+        });
+
+        
+
+        // أحداث الفلاتر الفرعية
+        subClient.addEventListener('click', () => {
+            typeFilter = 'client';
+            setActiveSub('client');
+            render();
+        });
+        subDelegate.addEventListener('click', () => {
+            typeFilter = 'delegate';
+            setActiveSub('delegate');
+            render();
+        });
+
+        function showModal() {
+            addClientModal.classList.add('visible');
+        }
+
+        function hideModal() {
+            addClientModal.classList.remove('visible');
+        }
+
+        // عند الضغط على زر +
+        addClientBtn.addEventListener('click', () => {
+            if (currentTab === 'tables') {
+                const num = tables.length + 1;
+                tables.push({ num, createdAt: new Date() });
+                render();
+            } else {
+                showModal();
+            }
+        });
+        cancelBtn.addEventListener('click', hideModal);
+
+        // Hide modal if user clicks on the overlay
+        addClientModal.addEventListener('click', function(event) {
+            if (event.target === addClientModal) {
+                hideModal();
+            }
+        });
+
+        // حفظ المدخل وإضافته للقائمة
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const type = (form.querySelector('input[name="client-type"]:checked')||{}).value || 'client';
+            const city = (form.querySelector('input[name="city"]:checked')||{}).value || 'sanaa';
+            const name = document.getElementById('full-name').value.trim();
+            const phone = document.getElementById('phone-number').value.trim();
+            const alt = document.getElementById('alt-phone').value.trim();
+
+            if (!name || !phone) {
+                alert('الرجاء إدخال الاسم ورقم الاتصال');
+                return;
+            }
+
+            items.push({ name, phone, alt, type, city });
+            hideModal();
+            form.reset();
+            render();
+        });
+
+        // بدء العرض الأولي: قراءة باراميتر التبويب من عنوان الصفحة (يدعم فقط tab=tables)
+        (function(){
+            const params = new URLSearchParams(location.search);
+            const tabParam = params.get('tab');
+            if (tabParam === 'tables') {
+                setActiveMain(tabTables);
+                showSubfilters(false);
+                currentTab = 'tables';
+            }
+        })();
+        render();
+
+        // فتح/إغلاق واجهة تفاصيل الجدول
+        const tableView = document.getElementById('table-view');
+        const tvClose = document.getElementById('tv-close');
+        const tvModal = document.getElementById('tv-modal');
+        const tvAll = document.getElementById('tv-all');
+        const tvDelivery = document.getElementById('tv-delivery');
+        const tvGovs = document.getElementById('tv-govs');
+        const tvSite = document.getElementById('tv-site');
+        function openTableView(t) {
+            tableView.classList.add('visible');
+            // مستقبلاً: تعبئة البيانات حسب t
+        }
+        function closeTableView() { tableView.classList.remove('visible'); tvModal.classList.remove('visible'); }
+        tvClose.addEventListener('click', () => tableView.classList.remove('visible'));
+
+        // تفعيل أزرار الفلاتر داخل واجهة الجدول
+        [tvAll, tvDelivery, tvGovs, tvSite].forEach(btn => {
+            btn.addEventListener('click', () => {
+                [tvAll, tvDelivery, tvGovs, tvSite].forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // منطق تبديل واجهة المودال وفق النوع المختار (مندوب/عميل)
+        // المطلوب: عند اختيار "عميل" نخفي فقط حقل النسبة، وبقية الحقول تبقى كما هي.
+        function applyTypeUI(type) {
+            const percent = document.getElementById('tv-percent');
+            const total = document.getElementById('tv-total');
+            const hide = (type === 'client');
+            // إخفاء/إظهار النسبة
+            percent.style.display = hide ? 'none' : '';
+            // توسيع حقل الإجمالي عند إخفاء النسبة ليشغل السطر كاملاً
+            total.style.gridColumn = hide ? '1 / -1' : '';
+        }
+
+        // مراقبة تغيير نوع الراديو لتحديث النصوص فورًا
+        Array.from(document.querySelectorAll('input[name="tv-type"]')).forEach(r => {
+            r.addEventListener('change', () => applyTypeUI(r.value));
+        });
+
+        // فتح مودال التفاصيل عند الضغط على + داخل واجهة الجدول، والافتراضي نوع = مندوب
+        document.getElementById('tv-fab').addEventListener('click', () => {
+            const radios = Array.from(document.querySelectorAll('input[name="tv-type"]'));
+            radios.forEach(r => r.checked = (r.value === 'delegate'));
+            applyTypeUI('delegate');
+            tvModal.classList.add('visible');
+        });
+        // حفظ/إلغاء
+        document.getElementById('tv-cancel').addEventListener('click', () => tvModal.classList.remove('visible'));
+        document.getElementById('tv-save').addEventListener('click', () => {
+            // مستقبلاً: حفظ المدخلات للجدول المحدد
+            tvModal.classList.remove('visible');
+        });
+        // إغلاق بالنقر على الخلفية
+        tvModal.addEventListener('click', (e) => { if (e.target === tvModal) tvModal.classList.remove('visible'); });
+    </script>
+
+</body>
+</html>
